@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   ArrowLeftRight,
   BarChart3,
   GraduationCap,
@@ -29,8 +30,9 @@ import { LoginScreen } from './components/LoginScreen';
 import { StudentPortal, StudentTab } from './components/StudentPortal';
 import { AdvisorQueue } from './components/AdvisorQueue';
 import { RiskSummary } from './components/RiskSummary';
+import { EarlyWarningRadar } from './components/EarlyWarningRadar';
 
-type AdvisorTab = 'queue' | 'risk';
+type AdvisorTab = 'queue' | 'risk' | 'early-warning';
 
 export default function App() {
   const [session, setSession] = useState<ActiveSession | null>(() => {
@@ -192,7 +194,9 @@ export default function App() {
       : 'My Support Threads'
     : advisorTab === 'queue'
       ? 'Live Ticket Queue'
-      : 'Risk Summary';
+      : advisorTab === 'risk'
+        ? 'Risk Summary'
+        : 'Early Warning Radar';
 
   const sidebarContent = (
     <div className="h-full flex flex-col bg-white border-r border-slate-200">
@@ -310,6 +314,25 @@ export default function App() {
                 {riskSummary.campusRiskIndex}
               </span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setAdvisorTab('early-warning');
+                setMobileMenuOpen(false);
+              }}
+              className={`w-full px-3 py-2.5 rounded-lg text-sm font-medium flex items-center justify-between gap-3 transition-colors ${
+                advisorTab === 'early-warning'
+                  ? 'bg-blue-50 text-blue-800'
+                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <span className="flex items-center gap-2.5 truncate">
+                <Activity className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="whitespace-nowrap">Early Warning Radar</span>
+              </span>
+              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">SIM</span>
+            </button>
           </>
         )}
       </nav>
@@ -422,6 +445,15 @@ export default function App() {
                 <BarChart3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Risk Summary</span>
               </button>
+            ) : advisorTab === 'risk' ? (
+              <button
+                type="button"
+                onClick={() => setAdvisorTab('early-warning')}
+                className="h-9 px-4 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Activity className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Early Warning Radar</span>
+              </button>
             ) : (
               <button
                 type="button"
@@ -459,13 +491,15 @@ export default function App() {
               onClearStudentFilter={() => setAdvisorStudentFilter(null)}
               onAdvisorRespond={handleAdvisorRespond}
             />
-          ) : (
+          ) : advisorTab === 'risk' ? (
             <RiskSummary
               metrics={riskSummary}
               onInspectStudentTickets={handleInspectStudentTickets}
               onResetDemoData={handleResetDemo}
               onClearAllTickets={handleClearTickets}
             />
+          ) : (
+            <EarlyWarningRadar session={session} />
           )}
         </main>
       </div>

@@ -1,0 +1,41 @@
+{
+  "data_notice": "SYNTHETIC SIMULATION ONLY; these results do not estimate real-world accuracy.",
+  "model": "scikit-learn LogisticRegression with StandardScaler",
+  "model_version": "synthetic-logreg-v1",
+  "generated_at_utc": "2026-12-12T18:17:30.060489+00:00",
+  "dataset_file": "synthetic_students.csv",
+  "dataset_rows": 2000,
+  "positive_label_definition": "Synthetic indicator that additional support may be needed; not a diagnosis.",
+  "split": {
+    "train_rows": 1600,
+    "test_rows": 400,
+    "test_fraction": 0.2,
+    "random_state": 42
+  },
+  "threshold": 0.5,
+  "positive_class": 1,
+  "metrics": {
+    "roc_auc": 0.7604320965352794,
+    "precision": 0.38461538461538464,
+    "recall": 0.6741573033707865,
+    "f1_score": 0.4897959183673469
+  },
+  "confusion_matrix": {
+    "labels": [
+      0,
+      1
+    ],
+    "rows_actual_columns_predicted": [
+      [
+        215,
+        96
+      ],
+      [
+        29,
+        60
+      ]
+    ]
+  },
+  "model_file": "synthetic_wellbeing_logistic_regression.joblib",
+  "scikit_learn_version": "1.9.1"
+}

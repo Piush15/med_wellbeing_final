@@ -21,6 +21,54 @@ export interface ActiveSession {
 export type TicketStatus = 'open' | 'in_progress' | 'reopened' | 'resolved';
 export type TicketUrgency = 'standard' | 'urgent';
 export type RiskTier = 'high' | 'moderate' | 'low';
+export type EarlyWarningCategory = 'High' | 'Medium' | 'Low';
+
+export interface SyntheticActivityMetric {
+  label: string;
+  value: number;
+  unit: string;
+}
+
+export interface ModelContribution {
+  indicator: string;
+  label: string;
+  value: number;
+  unit: string;
+  standardized_value: number;
+  coefficient: number;
+  contribution_log_odds: number;
+  direction: 'increases' | 'decreases' | 'does not change';
+}
+
+export interface EarlyWarningPrediction {
+  student_id: string;
+  risk_probability: number;
+  risk_category: EarlyWarningCategory;
+  activity_metrics: Record<string, SyntheticActivityMetric>;
+  top_contributing_indicators: ModelContribution[];
+  explanation: string;
+  explanation_method: string;
+  model_version: string;
+  data_notice: string;
+}
+
+export interface EarlyWarningExport {
+  schema_version: string;
+  data_notice: string;
+  model_version: string;
+  risk_category_thresholds: Record<string, string>;
+  explanation_method: string;
+  predictions: EarlyWarningPrediction[];
+}
+
+export interface DemoFollowUp {
+  id: string;
+  studentId: string;
+  advisor: string;
+  date: string;
+  status: 'Open' | 'Completed';
+  selectedAction: string;
+}
 
 export interface ProblemCategory {
   id: string;
