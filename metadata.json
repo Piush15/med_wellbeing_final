@@ -1,0 +1,6 @@
+{
+  "name": "Meridian Advisement",
+  "description": "Connected student support ticketing, live advisor resolution threads, and dynamic academic risk summary workspace powered by localStorage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
