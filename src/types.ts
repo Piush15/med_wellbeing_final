@@ -1,4 +1,4 @@
-export type UserRole = 'student' | 'advisor';
+export type UserRole = 'student' | 'advisor' | 'counsellor';
 
 export interface StudentCredentials {
   rollNo: string;
@@ -68,6 +68,76 @@ export interface DemoFollowUp {
   date: string;
   status: 'Open' | 'Completed';
   selectedAction: string;
+}
+
+export type SupportSpecialisation =
+  | 'Academic Counselling'
+  | 'Medical Assistance'
+  | 'Mental Health and Wellbeing'
+  | 'Career Counselling'
+  | 'Financial Assistance'
+  | 'Personal Counselling';
+
+export interface CounsellorSlot {
+  date: string;
+  time: string;
+}
+
+export interface DemoCounsellor {
+  id: string;
+  name: string;
+  specialisation: SupportSpecialisation;
+  description: string;
+  availabilityStatus: 'Available' | 'Limited availability';
+  availableSlots: CounsellorSlot[];
+}
+
+export type SupportInvitationStatus = 'Pending' | 'Accepted' | 'Booked' | 'Declined';
+
+export interface SupportInvitation {
+  id: string;
+  studentId: string;
+  studentName: string;
+  counsellorId: string;
+  specialisation: SupportSpecialisation;
+  referralNote: string;
+  sentAt: string;
+  status: SupportInvitationStatus;
+  advisorId: string;
+  advisorName: string;
+  priority: EarlyWarningCategory;
+}
+
+export interface SupportAppointment {
+  id: string;
+  studentId: string;
+  studentName: string;
+  counsellorId: string;
+  counsellorName: string;
+  specialisation: SupportSpecialisation;
+  date: string;
+  time: string;
+  status: 'Pending' | 'Confirmed' | 'Declined' | 'Reschedule Requested' | 'Rescheduled' | 'Completed' | 'Cancelled';
+  priority: EarlyWarningCategory;
+  advisorReference: string;
+  invitationId: string;
+  createdAt: string;
+}
+
+export interface SupportNotification {
+  id: string;
+  recipientRole: 'student' | 'counsellor' | 'advisor';
+  recipientId: string;
+  title: string;
+  message: string;
+  createdAt: string;
+  relatedId: string;
+}
+
+export interface SupportData {
+  invitations: SupportInvitation[];
+  appointments: SupportAppointment[];
+  notifications: SupportNotification[];
 }
 
 export interface ProblemCategory {

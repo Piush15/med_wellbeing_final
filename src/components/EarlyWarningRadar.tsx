@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, ArrowDownRight, ArrowUpRight, CalendarCheck2, Search } from 'lucide-react';
-import { ActiveSession, DemoFollowUp, EarlyWarningCategory, EarlyWarningExport, EarlyWarningPrediction } from '../types';
+import { Activity, ArrowDownRight, ArrowUpRight, CalendarCheck2, CalendarDays, Search, Send, Users } from 'lucide-react';
+import { ActiveSession, DemoFollowUp, EarlyWarningCategory, EarlyWarningExport, EarlyWarningPrediction, SupportSpecialisation } from '../types';
 import {
   createDemoFollowUp,
   getDemoFollowUps,
   loadSyntheticPredictionExport,
 } from '../lib/earlyWarning';
+import { DEMO_COUNSELLORS, findCounsellor } from '../lib/counsellors';
+import { createSupportInvitation, useSupportData } from '../lib/support';
 
 const categoryOrder: EarlyWarningCategory[] = ['High', 'Medium', 'Low'];
 const categoryColors: Record<EarlyWarningCategory, string> = {
@@ -164,6 +166,12 @@ export function EarlyWarningRadar({ session }: { session: ActiveSession }) {
   const [selectedAction, setSelectedAction] = useState('Wellbeing check-in');
   const [followUps, setFollowUps] = useState<DemoFollowUp[]>(() => getDemoFollowUps());
   const [createdRecord, setCreatedRecord] = useState<DemoFollowUp | null>(null);
+  const supportData = useSupportData();
+  const [specialisation, setSpecialisation] = useState<SupportSpecialisation | ''>('');
+  const [counsellorId, setCounsellorId] = useState('');
+  const [referralNote, setReferralNote] = useState('');
+  const [supportMessage, setSupportMessage] = useState<string | null>(null);
+  const [supportError, setSupportError] = useState<string | null>(null);
 
   const filteredStudents = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -180,6 +188,31 @@ export function EarlyWarningRadar({ session }: { session: ActiveSession }) {
     const record = createDemoFollowUp(selectedStudent.student_id, session.name, selectedAction);
     setFollowUps((current) => [record, ...current]);
     setCreatedRecord(record);
+  };
+
+  const matchingCounsellors = DEMO_COUNSELLORS.filter((counsellor) => counsellor.specialisation === specialisation);
+  const selectedCounsellor = findCounsellor(counsellorId);
+  const sendSupportInvitation = () => {
+    setSupportError(null);
+    setSupportMessage(null);
+    if (!selectedStudent || !specialisation || !counsellorId || referralNote.trim().length < 8) {
+      setSupportError('Choose a support specialisation and counsellor, and add a short referral note.');
+      return;
+    }
+    try {
+      createSupportInvitation({
+        studentId: selectedStudent.student_id,
+        counsellorId,
+        specialisation,
+        referralNote,
+        advisor: session,
+        priority: selectedStudent.risk_category,
+      });
+      setReferralNote('');
+      setSupportMessage(`Local invitation sent for synthetic student ${selectedStudent.student_id}. It is now visible in that student portal; no external message was sent.`);
+    } catch (error) {
+      setSupportError(error instanceof Error ? error.message : 'The support invitation could not be created.');
+    }
   };
 
   const riskNotice = 'Synthetic simulation only. These model outputs are advisory and for human review; they are not mental-health diagnoses or real-world risk assessments.';
@@ -353,8 +386,46 @@ export function EarlyWarningRadar({ session }: { session: ActiveSession }) {
               </div>
             </aside>
           </div>
+
+          <section className="mt-6 border-t border-slate-200 pt-6">
+            <div className="flex items-center gap-2"><Users className="h-4 w-4 text-blue-700" /><h3 className="font-display text-base font-semibold text-slate-900">Initiate Support</h3><span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-800">Synthetic counsellor directory</span></div>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">Select a support area based on advisor review. The simulated risk score does not choose a specialisation. Invitations are stored locally and displayed in the matching synthetic student portal.</p>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              <div>
+                <label htmlFor="support-specialisation" className="block text-xs font-medium text-slate-700">Support specialisation</label>
+                <select id="support-specialisation" value={specialisation} onChange={(event) => { setSpecialisation(event.target.value as SupportSpecialisation | ''); setCounsellorId(''); setSupportError(null); }} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900">
+                  <option value="">Choose a specialisation</option>
+                  {['Academic Counselling', 'Medical Assistance', 'Mental Health and Wellbeing', 'Career Counselling', 'Financial Assistance', 'Personal Counselling'].map((option) => <option key={option} value={option}>{option}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="support-counsellor" className="block text-xs font-medium text-slate-700">Counsellor in selected specialisation</label>
+                <select id="support-counsellor" value={counsellorId} onChange={(event) => setCounsellorId(event.target.value)} disabled={!specialisation} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 disabled:bg-slate-100">
+                  <option value="">Choose a counsellor</option>
+                  {matchingCounsellors.map((counsellor) => <option key={counsellor.id} value={counsellor.id}>{counsellor.name} · {counsellor.availabilityStatus}</option>)}
+                </select>
+              </div>
+            </div>
+            {selectedCounsellor && <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-4"><div className="flex flex-wrap justify-between gap-2"><p className="text-sm font-semibold text-slate-900">{selectedCounsellor.name} <span className="font-mono text-xs font-normal text-slate-500">{selectedCounsellor.id}</span></p><span className="text-xs font-medium text-emerald-800">{selectedCounsellor.availabilityStatus}</span></div><p className="mt-1 text-xs text-slate-600">{selectedCounsellor.description}</p><p className="mt-2 text-xs text-slate-500">{selectedCounsellor.availableSlots.length} demo appointment slots offered · synthetic records</p></div>}
+            <label htmlFor="support-referral-note" className="mt-4 block text-xs font-medium text-slate-700">Short referral note</label>
+            <textarea id="support-referral-note" value={referralNote} onChange={(event) => setReferralNote(event.target.value)} rows={3} maxLength={300} placeholder="Add the reason for this referral, based on your conversation or review." className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400" />
+            <p className="mt-1 text-[11px] text-slate-500">Appointment priority shown to the support team: {selectedStudent.risk_category} simulated band. This does not determine the support area.</p>
+            <button type="button" onClick={sendSupportInvitation} className="mt-3 inline-flex h-10 items-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800"><Send className="h-4 w-4" />Send invitation to student</button>
+            {supportError && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{supportError}</p>}
+            {supportMessage && <p role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{supportMessage}</p>}
+            {supportData.invitations.filter((invitation) => invitation.studentId === selectedStudent.student_id).length > 0 && <div className="mt-4"><p className="text-xs font-semibold text-slate-700">Local support invitations for {selectedStudent.student_id}</p><ul className="mt-2 space-y-2">{supportData.invitations.filter((invitation) => invitation.studentId === selectedStudent.student_id).map((invitation) => <li key={invitation.id} className="rounded-lg bg-slate-50 p-3 text-xs text-slate-700"><span className="font-medium">{invitation.specialisation} · {invitation.status}</span> · {findCounsellor(invitation.counsellorId)?.name}<p className="mt-1">{invitation.referralNote}</p></li>)}</ul></div>}
+          </section>
         </section>
       )}
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+        <div className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-blue-700" /><h2 className="font-display text-base font-semibold text-slate-900">Appointments and local notifications</h2><span className="text-[10px] font-semibold uppercase tracking-wide text-sky-800">Synthetic demo</span></div>
+        {supportData.appointments.filter((appointment) => appointment.advisorReference === session.id).length === 0 ? <p className="mt-3 text-sm text-slate-500">No appointments have been confirmed from your referrals.</p> : <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead><tr className="border-b border-slate-200 text-slate-500"><th className="py-2 pr-3 font-medium">Student</th><th className="py-2 pr-3 font-medium">Counsellor / support</th><th className="py-2 pr-3 font-medium">Date and time</th><th className="py-2 pr-3 font-medium">Status</th><th className="py-2 font-medium">Priority</th></tr></thead><tbody>{supportData.appointments.filter((appointment) => appointment.advisorReference === session.id).map((appointment) => <tr key={appointment.id} className="border-b border-slate-100 text-slate-700"><td className="py-2 pr-3 font-mono">{appointment.studentId}</td><td className="py-2 pr-3">{appointment.counsellorName}<br /><span className="text-slate-500">{appointment.specialisation}</span></td><td className="py-2 pr-3">{appointment.date} · {appointment.time}</td><td className="py-2 pr-3">{appointment.status}</td><td className="py-2">{appointment.priority} simulated</td></tr>)}</tbody></table></div>}
+        <div className="mt-5 grid gap-4 border-t border-slate-100 pt-4 md:grid-cols-2">
+          <div><h3 className="text-xs font-semibold text-slate-800">Advisor notifications</h3>{supportData.notifications.filter((notification) => notification.recipientRole === 'advisor' && notification.recipientId === session.id).length === 0 ? <p className="mt-2 text-xs text-slate-500">No appointment confirmations yet.</p> : <ul className="mt-2 space-y-2">{supportData.notifications.filter((notification) => notification.recipientRole === 'advisor' && notification.recipientId === session.id).slice(0, 5).map((notification) => <li key={notification.id} className="rounded-lg bg-slate-50 p-2 text-xs text-slate-700"><span className="font-medium">{notification.title}</span> · {notification.message}</li>)}</ul>}</div>
+          <div><h3 className="text-xs font-semibold text-slate-800">Counsellor notification inbox (demo)</h3>{supportData.notifications.filter((notification) => notification.recipientRole === 'counsellor').length === 0 ? <p className="mt-2 text-xs text-slate-500">No counsellor booking notifications yet.</p> : <ul className="mt-2 space-y-2">{supportData.notifications.filter((notification) => notification.recipientRole === 'counsellor').slice(0, 5).map((notification) => <li key={notification.id} className="rounded-lg bg-slate-50 p-2 text-xs text-slate-700"><span className="font-medium">{findCounsellor(notification.recipientId)?.name}: {notification.title}</span><br />{notification.message}</li>)}</ul>}</div>
+        </div>
+      </section>
 
       <p className="text-[11px] leading-relaxed text-slate-500">{predictionExport.data_notice} Model outputs are separate from the existing ticket-based risk calculations and do not change ticket status or priority.</p>
     </div>

@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowLeftRight,
   BarChart3,
+  CalendarCheck2,
   GraduationCap,
   Inbox,
   LogOut,
@@ -23,6 +24,7 @@ import {
   initializeStorageIfNeeded,
   resetToDemoData,
   saveAdvisorLogin,
+  saveCounsellorLogin,
   saveStudentLogin,
   setActiveSession,
 } from './lib/storage';
@@ -31,6 +33,7 @@ import { StudentPortal, StudentTab } from './components/StudentPortal';
 import { AdvisorQueue } from './components/AdvisorQueue';
 import { RiskSummary } from './components/RiskSummary';
 import { EarlyWarningRadar } from './components/EarlyWarningRadar';
+import { CounsellorDashboard } from './components/CounsellorDashboard';
 
 type AdvisorTab = 'queue' | 'risk' | 'early-warning';
 
@@ -95,6 +98,12 @@ export default function App() {
     setAdvisorTab('queue');
     setAdvisorStudentFilter(null);
     setSelectedTicketId(latestTickets[0]?.id ?? null);
+    setMobileMenuOpen(false);
+  }, []);
+
+  const handleCounsellorLogin = useCallback((counsellorId: string, name: string) => {
+    const nextSession = saveCounsellorLogin(counsellorId, name);
+    setSession(nextSession);
     setMobileMenuOpen(false);
   }, []);
 
@@ -183,16 +192,20 @@ export default function App() {
         initialRole={loginRolePreference}
         onStudentLogin={handleStudentLogin}
         onAdvisorLogin={handleAdvisorLogin}
+        onCounsellorLogin={handleCounsellorLogin}
       />
     );
   }
 
   const isStudent = session.role === 'student';
+  const isCounsellor = session.role === 'counsellor';
   const breadcrumbSection = isStudent
     ? studentTab === 'report'
       ? 'Report a Problem'
-      : 'My Support Threads'
-    : advisorTab === 'queue'
+      : studentTab === 'threads'
+        ? 'My Support Threads'
+        : 'Recommended Support'
+    : isCounsellor ? 'Assigned Appointments' : advisorTab === 'queue'
       ? 'Live Ticket Queue'
       : advisorTab === 'risk'
         ? 'Risk Summary'
@@ -221,7 +234,7 @@ export default function App() {
       {/* Role Workspace Navigation */}
       <nav aria-label="Portal navigation" className="flex-1 p-3 space-y-1">
         <p className="px-3 pt-2 pb-1.5 text-xs font-medium text-slate-400">
-          {isStudent ? 'Student Workspace' : 'Advisor Workspace'}
+          {isStudent ? 'Student Workspace' : isCounsellor ? 'Counsellor Workspace' : 'Advisor Workspace'}
         </p>
 
         {isStudent ? (
@@ -264,7 +277,27 @@ export default function App() {
                 {studentOwnTickets.length}
               </span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setStudentTab('support');
+                setMobileMenuOpen(false);
+              }}
+              className={`w-full px-3 py-2.5 rounded-lg text-sm font-medium flex items-center justify-between gap-3 transition-colors ${
+                studentTab === 'support'
+                  ? 'bg-blue-50 text-blue-800'
+                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <span className="flex items-center gap-2.5 truncate">
+                <CalendarCheck2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="whitespace-nowrap">Recommended Support</span>
+              </span>
+            </button>
           </>
+        ) : isCounsellor ? (
+          <div className="px-3 py-2.5 rounded-lg bg-blue-50 text-sm font-medium text-blue-800 flex items-center gap-2.5"><CalendarCheck2 className="h-4 w-4"/>Assigned Appointments</div>
         ) : (
           <>
             <button
@@ -342,7 +375,7 @@ export default function App() {
         <div className="px-2">
           <p className="text-sm font-semibold text-slate-900 truncate">{session.name}</p>
           <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
-            <span>{isStudent ? 'Roll No.' : 'Employee ID'}</span>
+            <span>{isStudent ? 'Roll No.' : isCounsellor ? 'Counsellor ID' : 'Employee ID'}</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono text-slate-700">{session.id}</span>
           </p>
@@ -351,11 +384,11 @@ export default function App() {
         <div className="space-y-1.5">
           <button
             type="button"
-            onClick={() => handleSignOut(isStudent ? 'advisor' : 'student')}
+            onClick={() => handleSignOut(isStudent ? 'advisor' : isCounsellor ? 'student' : 'counsellor')}
             className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-800 flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
           >
             <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{isStudent ? 'Switch to Advisor Portal' : 'Switch to Student Portal'}</span>
+            <span>{isStudent ? 'Switch to Advisor Portal' : isCounsellor ? 'Switch to Student Portal' : 'Switch to Counsellor Portal'}</span>
           </button>
 
           <button
@@ -404,7 +437,7 @@ export default function App() {
             </button>
             <div className="flex items-center gap-2 text-sm min-w-0">
               <span className="text-slate-500 whitespace-nowrap hidden sm:inline">
-                {isStudent ? 'Student Portal' : 'Advisor Portal'}
+                {isStudent ? 'Student Portal' : isCounsellor ? 'Counsellor Portal' : 'Advisor Portal'}
               </span>
               <span aria-hidden="true" className="text-slate-300 hidden sm:inline">
                 /
@@ -426,7 +459,7 @@ export default function App() {
                   <MessageSquarePlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>New Ticket</span>
                 </button>
-              ) : (
+              ) : studentTab === 'report' ? (
                 <button
                   type="button"
                   onClick={() => setStudentTab('threads')}
@@ -435,8 +468,17 @@ export default function App() {
                   <MessageSquareText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>My Threads ({studentOwnTickets.length})</span>
                 </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setStudentTab('threads')}
+                  className="h-9 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <MessageSquareText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>My Support Threads</span>
+                </button>
               )
-            ) : advisorTab === 'queue' ? (
+            ) : isCounsellor ? null : advisorTab === 'queue' ? (
               <button
                 type="button"
                 onClick={() => setAdvisorTab('risk')}
@@ -480,6 +522,8 @@ export default function App() {
               onCreateTicket={handleCreateTicket}
               onReplyToTicket={handleStudentReply}
             />
+          ) : isCounsellor ? (
+            <CounsellorDashboard session={session} />
           ) : advisorTab === 'queue' ? (
             <AdvisorQueue
               session={session}

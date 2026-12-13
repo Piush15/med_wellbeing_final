@@ -11,6 +11,7 @@ import {
   getSavedAdvisors,
   getSavedStudents,
 } from '../lib/storage';
+import { DEMO_COUNSELLORS } from '../lib/counsellors';
 
 const CAMPUS_IMAGE_PATH = '/src/assets/images/campus_advising_library_1797064010734.jpg';
 
@@ -18,12 +19,14 @@ interface LoginScreenProps {
   initialRole?: UserRole;
   onStudentLogin: (rollNo: string, name: string) => void;
   onAdvisorLogin: (employeeId: string, name: string) => void;
+  onCounsellorLogin: (counsellorId: string, name: string) => void;
 }
 
 export function LoginScreen({
   initialRole = 'student',
   onStudentLogin,
   onAdvisorLogin,
+  onCounsellorLogin,
 }: LoginScreenProps) {
   const [role, setRole] = useState<UserRole>(initialRole);
   const [imageError, setImageError] = useState(false);
@@ -38,6 +41,7 @@ export function LoginScreen({
   const [advisorId, setAdvisorId] = useState('');
   const [advisorName, setAdvisorName] = useState('');
   const [advisorRestored, setAdvisorRestored] = useState(false);
+  const [counsellorId, setCounsellorId] = useState(DEMO_COUNSELLORS[0]?.id ?? '');
   const [savedAdvisors, setSavedAdvisors] = useState<AdvisorCredentials[]>([]);
 
   const [error, setError] = useState<string | null>(null);
@@ -73,12 +77,16 @@ export function LoginScreen({
         return;
       }
       onStudentLogin(studentRollNo, studentName);
-    } else {
+    } else if (role === 'advisor') {
       if (!advisorId.trim() || !advisorName.trim()) {
         setError('Please enter both your Advisor Employee ID and Full Name.');
         return;
       }
       onAdvisorLogin(advisorId, advisorName);
+    } else {
+      const counsellor = DEMO_COUNSELLORS.find((item) => item.id === counsellorId);
+      if (!counsellor) { setError('Select a counsellor demo profile.'); return; }
+      onCounsellorLogin(counsellor.id, counsellor.name);
     }
   };
 
@@ -149,7 +157,7 @@ export function LoginScreen({
           <div
             role="tablist"
             aria-label="Select portal role"
-            className="grid grid-cols-2 gap-1 p-1 bg-slate-200/75 rounded-lg mb-7"
+            className="grid grid-cols-3 gap-1 p-1 bg-slate-200/75 rounded-lg mb-7"
           >
             <button
               type="button"
@@ -167,6 +175,9 @@ export function LoginScreen({
             >
               <GraduationCap className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Student Portal</span>
+            </button>
+            <button type="button" role="tab" aria-selected={role === 'counsellor'} onClick={() => { setRole('counsellor'); setError(null); }} className={`flex items-center justify-center gap-2 py-2.5 px-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap ${role === 'counsellor' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}>
+              <UserCheck className="w-4 h-4 shrink-0" aria-hidden="true" /><span>Counsellor</span>
             </button>
             <button
               type="button"
@@ -247,7 +258,7 @@ export function LoginScreen({
                   />
                 </div>
               </>
-            ) : (
+            ) : role === 'advisor' ? (
               <>
                 <div className="flex items-center justify-between gap-4">
                   <h3 className="font-display text-base font-semibold text-slate-900">
@@ -303,6 +314,11 @@ export function LoginScreen({
                   />
                 </div>
               </>
+            ) : (
+              <>
+                <div><h3 className="font-display text-base font-semibold text-slate-900">Counsellor Demo Access</h3><p className="mt-1 text-xs text-slate-500">Prototype-only role selection; this is not production authentication.</p></div>
+                <div><label htmlFor="counsellor-profile" className="block text-sm font-medium text-slate-700 mb-1.5">Synthetic counsellor profile</label><select id="counsellor-profile" value={counsellorId} onChange={(event) => setCounsellorId(event.target.value)} className="w-full h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900">{DEMO_COUNSELLORS.map((counsellor) => <option key={counsellor.id} value={counsellor.id}>{counsellor.name} · {counsellor.specialisation} ({counsellor.id})</option>)}</select></div>
+              </>
             )}
 
             {error && (
@@ -316,7 +332,7 @@ export function LoginScreen({
               className="w-full h-11 px-5 rounded-lg bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               <span>
-                {role === 'student' ? 'Continue to Student Portal' : 'Continue to Advisor Portal'}
+                {role === 'student' ? 'Continue to Student Portal' : role === 'advisor' ? 'Continue to Advisor Portal' : 'Continue to Counsellor Portal'}
               </span>
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </button>

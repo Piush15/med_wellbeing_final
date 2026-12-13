@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  CalendarCheck2,
   MessageSquarePlus,
   RotateCcw,
   Send,
@@ -9,8 +10,9 @@ import { ActiveSession, Ticket, TicketUrgency } from '../types';
 import { PROBLEM_CATEGORIES, getCategoryById } from '../lib/riskEngine';
 import { formatRelativeTime, formatTimestamp } from '../lib/storage';
 import { TicketStatusLabel } from './StatusText';
+import { SupportInvitations } from './SupportInvitations';
 
-export type StudentTab = 'report' | 'threads';
+export type StudentTab = 'report' | 'threads' | 'support';
 
 interface StudentPortalProps {
   session: ActiveSession;
@@ -70,7 +72,6 @@ export function StudentPortal({
     }
     return myTickets;
   }, [myTickets, statusFilter]);
-
   const activeTicket = useMemo(() => {
     if (selectedTicketId) {
       const exact = myTickets.find((t) => t.id === selectedTicketId);
@@ -86,6 +87,8 @@ export function StudentPortal({
   }, [activeTab, selectedTicketId, activeTicket, onSelectTicket]);
 
   const selectedCategory = getCategoryById(problemCategoryId);
+
+  if (activeTab === 'support') return <SupportInvitations session={session} />;
 
   const handleSubmitTicket = (e: React.FormEvent) => {
     e.preventDefault();

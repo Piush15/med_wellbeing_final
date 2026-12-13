@@ -257,6 +257,12 @@ export function saveAdvisorLogin(employeeIdRaw: string, nameRaw: string): Active
   return session;
 }
 
+export function saveCounsellorLogin(counsellorId: string, name: string): ActiveSession {
+  const session: ActiveSession = { role: 'counsellor', id: counsellorId, name };
+  setActiveSession(session);
+  return session;
+}
+
 export function getTickets(): Ticket[] {
   initializeStorageIfNeeded();
   const list = safeParse<Ticket[]>(localStorage.getItem(KEYS.TICKETS), []);

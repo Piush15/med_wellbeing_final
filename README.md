@@ -1,12 +1,23 @@
 # Wellbeing Notify
 
-Wellbeing Notify is a React and TypeScript student support demo. The existing student ticket portal, advisor queue, messaging threads, and ticket-based risk summary remain intact. This repository also includes a separate Python prototype for an Early Warning System for Student Wellbeing.
+Wellbeing Notify is a React and TypeScript student support demo with Student, Advisor, and Counsellor portals. It includes the original ticket portal, advisor queue, messaging threads, and ticket-based risk summary, plus an Early Warning Radar powered by the synthetic Python model and a local demo support and appointment workflow.
+
+### Run the web application
+
+From the repository root, with Node.js and npm installed:
+
+```bash
+npm install
+npm run dev
+```
+
+Vite serves the application at `http://localhost:3000`. The portals use prototype demo logins and browser `localStorage`; they are not production authentication or a shared backend. To validate the frontend, run `npm run lint` and `npm run build`.
 
 ## Synthetic student wellbeing ML prototype
 
 **All generated data and predictions are synthetic simulations.** No real student data is used. The model estimates a synthetic label indicating whether additional support may be needed. It does not diagnose mental-health conditions, make student eligibility decisions, or establish real-world model accuracy. Treat its output as advisory and for human review only.
 
-The prototype generates 2,000 synthetic students by default, trains a scaled Logistic Regression classifier, evaluates it on a stratified holdout set, saves the fitted model, and exports a JSON prediction file suitable for a future React integration. It does not currently connect the React UI to this model.
+The prototype generates 2,000 synthetic students by default, trains a scaled Logistic Regression classifier, evaluates it on a stratified holdout set, saves the fitted model, and exports a JSON prediction file consumed by the React Early Warning Radar. The radar ranks and filters simulated risk predictions, shows additive model contributions and activity indicators, and supports local advisor check-ins and counsellor referrals.
 
 ### Features generated
 
@@ -62,7 +73,7 @@ The stages can also accept `--output`, `--dataset`, `--model`, `--metrics`, `--s
 - `ml/data/synthetic_students.csv` — synthetic feature data and target labels.
 - `ml/artifacts/synthetic_wellbeing_logistic_regression.joblib` — fitted StandardScaler + Logistic Regression pipeline.
 - `ml/artifacts/synthetic_model_evaluation.json` — ROC-AUC, precision, recall, F1, split metadata, and confusion matrix.
-- `ml/artifacts/synthetic_student_risk_predictions.json` — versioned JSON envelope containing predictions and explanations, ready for a future React API integration.
+- `ml/artifacts/synthetic_student_risk_predictions.json` — versioned JSON envelope containing predictions and explanations, consumed by the React Early Warning Radar.
 - `ml/artifacts/synthetic_student_risk_predictions.jsonl` — one JSON prediction object per line.
 
 Risk category cutoffs are prototype thresholds: High is probability >= 0.70, Medium is >= 0.40 and < 0.70, and Low is < 0.40. They are not clinically or operationally validated.
